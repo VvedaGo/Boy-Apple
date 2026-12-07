@@ -1,94 +1,77 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-
-public class Spawner : MonoBehaviour
+public sealed class Spawner : MonoBehaviour
 {
-    public GameObject box;
-    public GameObject apple;
-    int timer=900;
-    Vector3 spawnPos;
-    public int reload = 900;
-    private double waitBox=0.9f;
-    private int _timeForSpawn;
-    private float _difficult;
-    private float _waitForBlock;
-    private float _difficultLevel;
-    private void Start()
+    private const float LegacyTickSeconds = 0.02f;
+    private const float InitialBoxGravity = 0.5f;
+    private const float MaxBoxGravity = 1.05f;
+    private const float GravityStep = 0.05f;
+    private const float SpawnLifetime = 30f;
+
+    [SerializeField] private GameObject box;
+    [SerializeField] private GameObject apple;
+    [SerializeField, Min(1)] private int reload = 900;
+    [SerializeField, Min(0f)] private float _spawnHalfWidth = 8f;
+    [SerializeField] private float _spawnHeight = 8f;
+
+    private SpawnPace _pace;
+    private float _elapsed;
+    private float _cycleLength;
+    private float _hazardTime;
+    private float _boxGravity = InitialBoxGravity;
+    private int _score;
+    private bool _hazardSpawned;
+
+    private void Awake()
     {
-        _difficult = PlayerPrefs.GetInt("difficult");
-        _waitForBlock = Difficult;
-        box.GetComponent<Rigidbody2D>().gravityScale = 0.5f;
+        if (box == null || apple == null)
+        {
+            Debug.LogError("Assign both spawn prefabs.", this);
+            enabled = false;
+            return;
+        }
+
+        _pace = new SpawnPace(reload * LegacyTickSeconds, new GamePreferences().SelectedDifficulty);
+        BeginCycle();
     }
 
-    private float Difficult
-    {
-        set 
-        {
-            _difficult = value;
-        }
-        get
-        {
-            switch (_difficult)
-            {
-                case 0:
-                    _difficultLevel = 0.2f;
-                    break;
-                case 1:
-                    _difficultLevel = 0.1f;
-                    break;
-                case 2:
-                    _difficultLevel = 0.05f;
-                    break;
+    public void SetScore(int score) => _score = score;
 
-            }
-         return _difficultLevel;
-        }
-    }
-    void FixedUpdate()
+    private void FixedUpdate()
     {
-       
-        _timeForSpawn = (int)(reload * waitBox);
-        timer--;
-        
-        if (timer == 0 && reload > 100)//speed up for spawn block
+        _elapsed += Time.fixedDeltaTime;
+
+        if (!_hazardSpawned && _elapsed >= _hazardTime)
         {
-            timer = reload;
-            spawner(2);
+            _hazardSpawned = true;
+            GameObject hazard = Spawn(box);
+            if (hazard.TryGetComponent(out Rigidbody2D body))
+                body.gravityScale = _boxGravity;
+
+            _boxGravity = Mathf.Min(MaxBoxGravity, _boxGravity + GravityStep);
         }
-        
-        else if (timer ==_timeForSpawn)
-        {
-           
-            spawner(1);
-            waitBox -= _waitForBlock;
-            if (waitBox <= 0)
-            {
-                waitBox = 0.9f;
-            }
-           
-        }
-     
-    } 
-    void spawner(int thing)//1-box 2-apple
-    {
-        spawnPos = new Vector3(Random.Range(-8, 8), 8, 0);
-        switch (thing)
-        {
-            case 1:
-                
-               GameObject spawnBox= Instantiate(box, spawnPos, Quaternion.identity);
-                if (spawnBox.GetComponent<Rigidbody2D>().gravityScale <= 1)
-                {
-                    box.GetComponent<Rigidbody2D>().gravityScale += 0.05f;
-                }
-                break;
-            case 2:
-                
-                Instantiate(apple, spawnPos, Quaternion.identity);
-                break;
-        }
+
+        if (_elapsed < _cycleLength)
+            return;
+
+        Spawn(apple);
+        _elapsed -= _cycleLength;
+        _pace.Advance();
+        BeginCycle();
     }
-   
+
+    private void BeginCycle()
+    {
+        _cycleLength = _pace.GetInterval(_score);
+        _hazardTime = _pace.GetHazardTime(_cycleLength);
+        _hazardSpawned = false;
+    }
+
+    private GameObject Spawn(GameObject prefab)
+    {
+        float x = Random.Range(-_spawnHalfWidth, _spawnHalfWidth);
+        GameObject item = Instantiate(prefab, new Vector3(x, _spawnHeight, 0f), Quaternion.identity);
+        Destroy(item, SpawnLifetime);
+        return item;
+    }
 }

@@ -1,0 +1,7 @@
+{
+    "name": "BoyApple.EditModeTests",
+    "references": ["BoyApple.Runtime"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

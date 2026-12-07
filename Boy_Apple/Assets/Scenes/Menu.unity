@@ -1439,7 +1439,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a31949a4bde30b64fa1f6afcbd665a70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  Score: {fileID: 1299592291}
+  _scoreLabel: {fileID: 1299592293}
   StartPanel: {fileID: 296075474}
   Difficilt: {fileID: 127001674}
 --- !u!1 &1872059922

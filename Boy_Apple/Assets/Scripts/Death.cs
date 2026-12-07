@@ -1,47 +1,80 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-
-public class Death : MonoBehaviour
+public sealed class Death : MonoBehaviour
 {
-    public GameObject deathImage;
-    GameObject spawnDeath;
-    public GameObject menu;
-    public GameObject reset;
-    [SerializeField] GameObject mainCamera;
-    public void ClickMenu() 
+    private const string MenuScene = "Menu";
+    private const string GameScene = "Game";
+
+    [SerializeField] private GameObject deathImage;
+    [SerializeField] private GameObject menu;
+    [SerializeField] private GameObject reset;
+    [SerializeField] private Spawner _spawner;
+    [SerializeField] private PauseButton _pause;
+    [SerializeField, Min(0f)] private float _fadeSeconds = 0.65f;
+    private bool _ended;
+
+    private void Awake()
     {
-        SceneManager.LoadScene(0);
+        SetButtonsVisible(false);
     }
-    public void ClickReset()
-    {
-        
-        SceneManager.LoadScene("Game");
-    }
+
+    public void ClickMenu() => Load(MenuScene);
+    public void ClickReset() => Load(GameScene);
+
     public void DeathPlayer()
     {
-        mainCamera.GetComponent<Spawner>().enabled = false;
-        spawnDeath = Instantiate(deathImage, new Vector3(0, 2, 2), Quaternion.identity);
-        StartCoroutine(FadeOn());
-    }
+        if (_ended)
+            return;
 
-    IEnumerator FadeOn()
-    {
-        Color32 colorFade = spawnDeath.GetComponent<SpriteRenderer>().color;
-        for (int i = 0; i < 255; i++)
+        _ended = true;
+        if (_pause != null)
+            _pause.enabled = false;
+        if (_spawner != null)
+            _spawner.enabled = false;
+
+        if (deathImage == null)
         {
-            colorFade.a += 1;
-            spawnDeath.GetComponent<SpriteRenderer>().color = colorFade;
-            
-            yield return new WaitForSeconds(0.01f);
-            if (i == 254)
-            {
-                menu.transform.position = new Vector3(-1.5f, -2, 1);
-                reset.transform.position = new Vector3(1.5f, -2, 1);
-            }
+            SetButtonsVisible(true);
+            return;
         }
 
+        GameObject overlay = Instantiate(deathImage, new Vector3(0f, 2f, 2f), Quaternion.identity);
+        if (overlay.TryGetComponent(out SpriteRenderer renderer))
+            StartCoroutine(FadeIn(renderer));
+        else
+            SetButtonsVisible(true);
+    }
+
+    private IEnumerator FadeIn(SpriteRenderer renderer)
+    {
+        Color color = renderer.color;
+        float elapsed = 0f;
+        while (elapsed < _fadeSeconds)
+        {
+            color.a = Mathf.Clamp01(elapsed / _fadeSeconds);
+            renderer.color = color;
+            yield return null;
+            elapsed += Time.unscaledDeltaTime;
+        }
+
+        color.a = 1f;
+        renderer.color = color;
+        SetButtonsVisible(true);
+    }
+
+    private void SetButtonsVisible(bool visible)
+    {
+        if (menu != null)
+            menu.SetActive(visible);
+        if (reset != null)
+            reset.SetActive(visible);
+    }
+
+    private void Load(string scene)
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(scene);
     }
 }

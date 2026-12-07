@@ -1,40 +1,39 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using System;
 
-public class ButtonPlay : MonoBehaviour
+public sealed class ButtonPlay : MonoBehaviour
 {
-    [SerializeField] GameObject Score;
-    [SerializeField] GameObject StartPanel;
-    [SerializeField] GameObject Difficilt;
-    public void Awake()
-    {
-        int bestScore = PlayerPrefs.GetInt("s2d3d11");
-        Score.GetComponent<Text>().text = Convert.ToString(bestScore);
-    }
-    public void StartScene() 
-    {
+    private const string GameScene = "Game";
 
-        StartPanel.SetActive(false);
-        Difficilt.SetActive(true);
-    }
-    public void EasyLevel()
+    [SerializeField] private Text _scoreLabel;
+    [SerializeField] private GameObject StartPanel;
+    [SerializeField] private GameObject Difficilt;
+
+    private readonly GamePreferences _preferences = new GamePreferences();
+
+    private void Awake()
     {
-        SceneManager.LoadScene(1);
-        PlayerPrefs.SetInt("difficult", 0);
-    }
-    public void NormalLevel()
-    {
-        SceneManager.LoadScene(1);
-        PlayerPrefs.SetInt("difficult", 1);
-    }
-    public void HardLevel()
-    {
-        SceneManager.LoadScene(1);
-        PlayerPrefs.SetInt("difficult", 2);
+        Time.timeScale = 1f;
+        if (_scoreLabel != null)
+            _scoreLabel.text = _preferences.BestScore.ToString();
     }
 
+    public void StartScene()
+    {
+        if (StartPanel != null)
+            StartPanel.SetActive(false);
+        if (Difficilt != null)
+            Difficilt.SetActive(true);
+    }
+
+    public void EasyLevel() => LoadGame(Difficulty.Easy);
+    public void NormalLevel() => LoadGame(Difficulty.Normal);
+    public void HardLevel() => LoadGame(Difficulty.Hard);
+
+    private void LoadGame(Difficulty difficulty)
+    {
+        _preferences.SaveDifficulty(difficulty);
+        SceneManager.LoadScene(GameScene);
+    }
 }
