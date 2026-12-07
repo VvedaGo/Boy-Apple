@@ -1,0 +1,5 @@
+{
+    "name": "BoyApple.Runtime",
+    "references": ["UnityEngine.UI"],
+    "autoReferenced": true
+}
